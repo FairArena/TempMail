@@ -10,7 +10,7 @@
 
 ---
 
-# [Project Name]
+# TempMail - Professional Temporary Email Service
 
 <!--
   README TEMPLATE
@@ -26,7 +26,7 @@
 </p>
 
 <p align="center">
-  <strong>[Insert Project Tagline or Short Description]</strong>
+  <strong>A modern, secure, and user-friendly temporary email service built with FastAPI and powered by the mail.tm API.</strong>
 </p>
 
 <p align="center">
@@ -45,31 +45,31 @@
 
 ## 🚀 Overview
 
-[Provide a comprehensive description of your project. What problem does it solve? Who is the target audience? What are the main goals?]
+TempMail provides disposable, professional-looking temporary email addresses instantly. It targets developers, privacy-conscious users, and testers who need ephemeral inboxes to avoid spam and protect their primary email. The service offers a clean web interface and a small REST API backed by FastAPI and the mail.tm integration.
 
 ---
 
 ## ✨ Features
 
-<!-- List the key features of your application -->
-
-- **[Feature One]**: [Description of what this feature does]
-- **[Feature Two]**: [Description of what this feature does]
-- **[Feature Three]**: [Description of what this feature does]
+- **Instant Email Creation**: Generate unique, professional temporary email addresses on demand.
+- **Dark/Light Theme**: Modern UI with theme switching capability.
+- **Responsive Design**: Works seamlessly on desktop and mobile devices.
+- **Real-time Messages**: Fetch and display incoming emails instantly with auto-refresh.
+- **Secure & Private**: No persistent data storage; accounts are ephemeral and anonymous.
+- **RESTful API**: Programmatic access for creating accounts and fetching messages.
 
 ---
 
 ## 🛠 Tech Stack
 
-<!-- Update this table to reflect the technologies used in your project -->
-
 | Category | Technology | Description |
 |----------|------------|-------------|
-| **Frontend** | [e.g. React] | [e.g. UI Library] |
-| **Backend** | [e.g. Node.js] | [e.g. Server Runtime] |
-| **Database** | [e.g. PostgreSQL] | [e.g. Main Database] |
-| **Styling** | [e.g. Tailwind CSS] | [e.g. Styling Framework] |
-| **DevOps** | [e.g. Docker] | [e.g. Containerization] |
+| **Frontend** | HTML, CSS, Vanilla JavaScript | Lightweight UI with responsive design and theme support |
+| **Backend** | FastAPI (Python) | ASGI web framework powering the API endpoints |
+| **Server** | Uvicorn | ASGI server used for development and deployment |
+| **API** | mail.tm | External temporary email provider used for mailbox management |
+| **Libraries** | requests, tenacity | HTTP client and retry utilities for robust API calls |
+| **Containerization** | Docker / docker-compose | Optional container deployment for easy hosting |
 
 ---
 
@@ -77,107 +77,91 @@
 
 ### Prerequisites
 
-<!-- List software required to run the project -->
+- **Python 3.8 or higher**
+- **pip** (Python package installer)
+- **Docker** (optional, for containerized deployment)
 
-- **Node.js** (v[Version]+)
-- **pnpm** (v[Version]+)
-- **Docker** (Optional)
-
-### Installation
+### Installation (local, using virtualenv)
 
 1. **Clone the repository**
-   ```bash
-   git clone [your-repo-url]
-   cd [project-folder-name]
-   ```
+  ```bash
+  git clone https://github.com/fairarena/TempMail.git
+  cd TempMail
+  ```
 
-2. **Install dependencies**
-   ```bash
-   pnpm install
-   ```
+2. **Create and activate a virtual environment**
+  ```powershell
+  python -m venv .venv
+  .\.venv\Scripts\Activate.ps1
+  ```
 
-3. **Environment Configuration**
+3. **Install dependencies**
+  ```bash
+  python -m pip install --upgrade pip
+  python -m pip install -r Code/requirements.txt
+  ```
 
-   Create `.env` files based on the provided examples:
-   ```bash
-   cp Backend/.env.example Backend/.env
-   cp Frontend/.env.example Frontend/.env.local
-   ```
+4. **Run the application**
+  ```bash
+  cd Code
+  python -m uvicorn app:app --reload
+  ```
 
-   *Update the created `.env` files with your specific configuration values.*
+5. **Open in browser**
+  ```text
+  http://127.0.0.1:8000
+  ```
 
-4. **Database Setup**
-   ```bash
-   # [Insert commands to setup/migrate database]
-   cd Backend && pnpm db:migrate
-   ```
+### Docker (Recommended)
 
-### Running the Application
-
-You can start the services using the following commands:
-
-**Backend Server**
 ```bash
-cd Backend
-pnpm dev
-```
-
-**Frontend Application**
-```bash
-cd Frontend
-pnpm dev
+# Build and run with Docker Compose
+docker-compose up --build
 ```
 
 ---
 
 ## 📁 Project Structure
 
-<!-- Briefly explain the folder structure if necessary -->
-
 ```text
 .
-├── Backend/            # [Backend Description]
-├── Frontend/           # [Frontend Description]
-├── ShellScripts/       # [Scripts Description]
-└── ...
+├── Code/               # FastAPI backend and static frontend files
+├── scripts/            # Utility scripts for the project
+├── styles/             # CSS styles used by the frontend
+└── README.md
 ```
 
 ---
 
 ## 📚 Documentation
 
-<!-- Link to additional documentation or Wiki -->
-
-- [API Documentation](./path/to/docs)
-- [Architecture Overview](./path/to/docs)
+- [API Endpoints](Code/app.py)
+- [Demo pages and docs](Code/README.md)
 
 ---
 
 ## 🤝 Contributing
 
-[Instructions on how to contribute to the project]
+Contributions are welcome — please follow the standard fork/branch/PR workflow.
 
-1. Fork the Project
-2. Create your Feature Branch
-3. Commit your Changes
-4. Push to the Branch
-5. Open a Pull Request
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/YourFeature`)
+3. Commit your changes (`git commit -m "Add feature"`)
+4. Push to your branch and open a Pull Request
 
 ---
 
 ## 📄 License
 
-This project is licensed under the **Proprietary License** — see the [LICENSE](LICENSE) file for details.
+This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
 
 ---
 
 ## 👤 Author
 
-**[Your Name/Organization]**
+**Saksham Goel**
 
-- Website: [Your Website URL]
-- GitHub: [Your GitHub Profile URL]
-- Email: [Your Email Address]
+- GitHub: https://github.com/fairarena
 
 <p align="center">
   <sub>Built with ❤️ by the FairArena Team</sub>

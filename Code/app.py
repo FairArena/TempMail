@@ -27,7 +27,7 @@ app.add_middleware(
 app.mount("/styles", StaticFiles(directory="styles"), name="styles")
 app.mount("/scripts", StaticFiles(directory="scripts"), name="scripts")
 
-BASE_URL = "https://api.mail.gw"
+BASE_URL = "https://api.mail.tm"
 
 # Webhook configurations storage (in-memory, only works while program is running)
 webhook_configs = {}
@@ -177,6 +177,17 @@ async def get_webhook_status(email: str):
 def health_check():
     return {"status": "ok"}
 
+
+@app.get("/upstream-health")
+def upstream_health():
+    """Quick check to see if the configured upstream mail gateway is reachable."""
+    try:
+        resp = requests.get(f"{BASE_URL}/domains", timeout=5)
+        return {"upstream": BASE_URL, "status_code": resp.status_code, "ok": resp.ok}
+    except Exception as e:
+        print(f"⚠️ upstream-health check failed: {e}")
+        raise HTTPException(status_code=502, detail=f"Upstream health check failed: {e}")
+
 @app.get("/domains")
 @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=4, max=10))
 async def get_available_domains():
@@ -248,30 +259,55 @@ def get_domains():
 
 @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=4, max=10))
 def create_account(email, password):
-    response = requests.post(f"{BASE_URL}/accounts", json={"address": email, "password": password})
-    response.raise_for_status()
-    return response
+    try:
+        response = requests.post(f"{BASE_URL}/accounts", json={"address": email, "password": password}, timeout=10)
+        # Do not raise here; let caller inspect status and body for better error handling
+        return response
+    except Exception as e:
+        print(f"⚠️ create_account request failed for {email}: {e}")
+        raise
 
 @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=4, max=10))
 def get_token(email, password):
-    response = requests.post(f"{BASE_URL}/token", json={"address": email, "password": password})
-    response.raise_for_status()
-    return response.json()["token"]
+    try:
+        response = requests.post(f"{BASE_URL}/token", json={"address": email, "password": password}, timeout=10)
+        if response.status_code >= 200 and response.status_code < 300:
+            return response.json().get("token")
+        else:
+            print(f"⚠️ get_token failed for {email}: {response.status_code} {response.text}")
+            return None
+    except Exception as e:
+        print(f"⚠️ get_token request error for {email}: {e}")
+        return None
 
 @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=4, max=10))
 @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=4, max=10))
 def get_messages(token):
-    headers = {"Authorization": f"Bearer {token}"}
-    response = requests.get(f"{BASE_URL}/messages", headers=headers)
-    response.raise_for_status()
-    return response.json()['hydra:member']
+    try:
+        headers = {"Authorization": f"Bearer {token}"}
+        response = requests.get(f"{BASE_URL}/messages", headers=headers, timeout=10)
+        if response.status_code >= 200 and response.status_code < 300:
+            return response.json().get('hydra:member', [])
+        else:
+            print(f"⚠️ get_messages failed: {response.status_code} {response.text}")
+            return []
+    except Exception as e:
+        print(f"⚠️ get_messages request error: {e}")
+        return []
 
 @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=4, max=10))
 def get_full_message(token, msg_id):
-    headers = {"Authorization": f"Bearer {token}"}
-    response = requests.get(f"{BASE_URL}/messages/{msg_id}", headers=headers)
-    response.raise_for_status()
-    return response.json()
+    try:
+        headers = {"Authorization": f"Bearer {token}"}
+        response = requests.get(f"{BASE_URL}/messages/{msg_id}", headers=headers, timeout=10)
+        if response.status_code >= 200 and response.status_code < 300:
+            return response.json()
+        else:
+            print(f"⚠️ get_full_message failed: {response.status_code} {response.text}")
+            return None
+    except Exception as e:
+        print(f"⚠️ get_full_message request error: {e}")
+        return None
 
 import hashlib
 import uuid
@@ -382,19 +418,26 @@ async def create_new_account(request: Request):
             password = hashlib.sha256(f"{password_uuid}{password_timestamp}".encode()).hexdigest()[:32]
             
             try:
+                print(f"ℹ️ Attempt {attempt}: creating account {email}")
                 account_resp = create_account(email, password)
-                if account_resp.status_code == 201:
+                status = getattr(account_resp, 'status_code', None)
+                body = getattr(account_resp, 'text', '')
+                print(f"ℹ️ Upstream response: status={status} body={body}")
+
+                if status == 201:
                     # Success! Account created
                     break
-                elif account_resp.status_code == 400:
+                elif status == 400:
                     # Bad request - likely email already exists
                     if custom_username:
+                        print(f"⚠️ Username taken for {email}")
                         raise HTTPException(status_code=400, detail="Username already taken. Please choose a different username.")
                     else:
                         # For auto-generated, try again with new username
                         continue
                 else:
-                    raise HTTPException(status_code=500, detail=f"Failed to create account: {account_resp.status_code}")
+                    print(f"⚠️ Failed to create account: {status} {body}")
+                    raise HTTPException(status_code=500, detail=f"Failed to create account: {status} {body}")
             except Exception as e:
                 if "already exists" in str(e).lower() or "duplicate" in str(e).lower():
                     if custom_username:
@@ -409,7 +452,11 @@ async def create_new_account(request: Request):
             raise HTTPException(status_code=500, detail="Failed to generate unique email after multiple attempts")
         
         token = get_token(email, password)
-        
+        if not token:
+            # Provide detailed error to help debugging upstream auth failures
+            print(f"⚠️ Failed to obtain token for {email}")
+            raise HTTPException(status_code=502, detail="Failed to obtain token from upstream mail gateway")
+
         return {"email": email, "token": token}
     except HTTPException:
         raise
